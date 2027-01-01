@@ -788,7 +788,7 @@ cmd_status() {
     printf '"whitelist":%s,' "$wl_json"
     printf '"bat_health":%s,' "$bat_health"
     printf '"live":{"version":"%s","model":"%s","sdk":"%s","battery":"%s","anim_level":"%s","classic_anim":"%s","charge_ripple":"%s","brand":"%s","orig_brand":"%s","red_one_sys":"%s","gauss":"%s","aod_workshop":"%s","aod_applied":"%s","aod_insp_dis":"%s","kg_light_os":"%s","dns_mode":"%s","dns_host":"%s","peak_hz":"%s","oplus_rr":"%s","zygisk_state":%s,"old_red_clock_installed":%s}' \
-        "${ver:-v3.0.3}" "$model" "$sdk" "$bat" "$anim_live" "$classic_live" "$ripple_prop" "$brand_live" "$orig_b" "$red_one_sys" "$gauss_live" "$aod_ws" "$aod_applied" "$aod_insp_dis" "$kg_los" "${dns_live:-?}" "${dns_host:-null}" "${peak_hz:-?}" "${oplus_rr:-?}" "$zygisk_map" "$red_merged_old"
+        "${ver:-v3.0.4}" "$model" "$sdk" "$bat" "$anim_live" "$classic_live" "$ripple_prop" "$brand_live" "$orig_b" "$red_one_sys" "$gauss_live" "$aod_ws" "$aod_applied" "$aod_insp_dis" "$kg_los" "${dns_live:-?}" "${dns_host:-null}" "${peak_hz:-?}" "${oplus_rr:-?}" "$zygisk_map" "$red_merged_old"
     printf '}\n'
 }
 
@@ -950,7 +950,7 @@ cmd_summary() {
     cap_max=$(read_mah /sys/class/power_supply/battery/charge_full_design)
     [ -n "$cap_max" ] || cap_max="$fcc"
 
-    printf '  Version     : %s · %s (SDK %s)\n' "${ver:-v3.0.3}" "${model:-?}" "${sdk:-?}"
+    printf '  Version     : %s · %s (SDK %s)\n' "${ver:-v3.0.4}" "${model:-?}" "${sdk:-?}"
     printf '  Battery     : %s%% · SOH %s%% · %s cycles · %s/%s mAh\n' "${bat:-?}" "${soh:-?}" "${cyc:-?}" "${fcc:-?}" "${cap_max:-?}"
     printf '  Motion      : Anim L%s · Refresh %s (%sHz) · Blurs %s\n' "${anim_live:-$ANIM_LEVEL}" "$REFRESH_MODE" "${peak_hz:-?}" "$UI_BLUR"
     printf '  Visuals     : FP Wave %s · Charging Ripple %s\n' "$([ "$classic_live" = "1" ] && echo ON || echo OFF)" "$z_txt"

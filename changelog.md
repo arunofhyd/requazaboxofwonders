@@ -1,5 +1,8 @@
 # Requaza's Box of Wonders — Changelog
 
+## v3.0.4
+- **Universal Loading Indicators:** Added inline pure-CSS loading spinners + paint yields across all async actions (Private DNS, Refresh Rate, Animation Level, Blurs, all toggle switches, Whitelist Add/Remove/Browse, Restore, Soft Restart, Wakelock Radar, OTA Check, Backup/Import, and Apply & Reload SystemUI).
+
 ## v3.0.3
 - **Persistent Pending Changes Dock:** Shows an accented pending-changes bar (`Pending: ...`) and pending count right on `Apply & Reload SystemUI` whenever SystemUI/motion toggles differ from active props/runtime state, persisting even across WebUI reloads until applied.
 
