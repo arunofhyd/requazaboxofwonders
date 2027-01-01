@@ -1155,6 +1155,7 @@
           dns_mode: 'opportunistic',
           dns_host: 'null',
           peak_hz: '120.0',
+          oplus_rr: '0',
           zygisk_state: 1,
           old_red_clock_installed: 0
         }
@@ -1234,8 +1235,9 @@
           `${bh.cycles || '?'}`;
         document.getElementById('bat-cap').textContent =
           `${bh.fcc || '?'} / ${bh.max || '?'} mAh`;
+        const rrLabel = { '0': 'AUTO', '1': '90HZ', '2': 'STD 60', '3': 'HIGH 120', '4': '144HZ' };
         document.getElementById('hz-live').textContent =
-          `PEAK ${String(live.peak_hz || '?').replace('.0', '')}HZ`;
+          `PEAK ${String(live.peak_hz || '?').replace('.00001', '').replace('.0', '')}HZ · ${rrLabel[live.oplus_rr] || ('MODE ' + (live.oplus_rr || '?'))}`;
         document.getElementById('dns-live').textContent =
           live.dns_mode === 'hostname' && live.dns_host && live.dns_host !== 'null'
             ? live.dns_host
@@ -1304,7 +1306,13 @@
       }
 
       async function updateSetting(key, val) {
-        await ksuExec(`${CTRL} set ${key} ${val}`);
+        const res = await ksuExec(`${CTRL} set ${key} ${val}`);
+        const out = (res.stdout || '').trim();
+        if (out === 'APPLIED_LIVE') {
+          await refresh();
+          return true;
+        }
+        return false;
       }
 
       function bindSeg(containerSel, btnSel, key, labelFn) {
@@ -1312,21 +1320,21 @@
           btn.addEventListener('click', async () => {
             document.querySelectorAll(`${containerSel} ${btnSel}`).forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            await updateSetting(key, btn.dataset.val);
-            toast(labelFn(btn.dataset.val));
+            const live = await updateSetting(key, btn.dataset.val);
+            toast(live ? `${labelFn(btn.dataset.val)} · applied live` : `${labelFn(btn.dataset.val)} · tap Apply & Reload SystemUI`);
           });
         });
       }
 
-      bindSeg('#anim-seg', '.seg-btn', 'ANIM_LEVEL', v => `Level ${v} saved`);
-      bindSeg('#blur-seg', '.seg-btn', 'UI_BLUR', v => `Blur: ${v} saved`);
-      bindSeg('#refresh-seg', '.chip-btn', 'REFRESH_MODE', v => `Refresh: ${v} saved`);
-      bindSeg('#dns-seg', '.chip-btn', 'DNS_MODE', v => `DNS: ${v} saved`);
+      bindSeg('#anim-seg', '.seg-btn', 'ANIM_LEVEL', v => `Level ${v}`);
+      bindSeg('#blur-seg', '.seg-btn', 'UI_BLUR', v => `Blur: ${v}`);
+      bindSeg('#refresh-seg', '.chip-btn', 'REFRESH_MODE', v => `Refresh: ${v}`);
+      bindSeg('#dns-seg', '.chip-btn', 'DNS_MODE', v => `DNS: ${v}`);
 
       document.querySelectorAll('input[type="checkbox"][data-key]').forEach(inp => {
         inp.addEventListener('change', async () => {
-          await updateSetting(inp.dataset.key, inp.checked ? '1' : '0');
-          toast('Saved');
+          const live = await updateSetting(inp.dataset.key, inp.checked ? '1' : '0');
+          toast(live ? 'Applied live' : 'Saved — tap Apply & Reload SystemUI');
         });
       });
 

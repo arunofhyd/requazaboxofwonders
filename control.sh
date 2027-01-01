@@ -616,15 +616,22 @@ apply_dns() {
 
 apply_refresh() {
     mkdir -p "$BKDIR" "$RTDIR"
-    if [ "${FORCE_APPLY:-0}" != "1" ] && [ -f "$RTDIR/st.refresh" ] && [ "$(cat "$RTDIR/st.refresh" 2>/dev/null)" = "$REFRESH_MODE" ]; then
-        return 0
-    fi
     bk="$BKDIR/refresh.conf"
+    if [ "${FORCE_APPLY:-0}" != "1" ] && [ -f "$RTDIR/st.refresh" ] && [ "$(cat "$RTDIR/st.refresh" 2>/dev/null)" = "$REFRESH_MODE" ]; then
+        if [ "$REFRESH_MODE" = "stock" ] || grep -q '^secure:oplus_customize_screen_refresh_rate=' "$bk" 2>/dev/null; then
+            return 0
+        fi
+    fi
     case "$REFRESH_MODE" in
         stock)
             if [ -f "$bk" ] && [ ! -L "$bk" ]; then
                 while IFS='=' read -r k v; do
-                    [ -n "$k" ] && restore_setting system "$k" "$v"
+                    [ -n "$k" ] || continue
+                    case "$k" in
+                        system:*) restore_setting system "${k#system:}" "$v" ;;
+                        secure:*) restore_setting secure "${k#secure:}" "$v" ;;
+                        *) restore_setting system "$k" "$v" ;;
+                    esac
                 done < "$bk"
                 rm -f "$bk"
             fi ;;
@@ -633,17 +640,42 @@ apply_refresh() {
                 safe_rm_link "$bk"
                 tmp="$bk.tmp.$$"
                 {
-                    printf 'min_refresh_rate=%s\n' "$(settings get system min_refresh_rate 2>/dev/null)"
-                    printf 'peak_refresh_rate=%s\n' "$(settings get system peak_refresh_rate 2>/dev/null)"
+                    printf 'system:min_refresh_rate=%s\n' "$(settings get system min_refresh_rate 2>/dev/null)"
+                    printf 'system:peak_refresh_rate=%s\n' "$(settings get system peak_refresh_rate 2>/dev/null)"
+                    printf 'secure:oplus_customize_screen_refresh_rate=%s\n' "$(settings get secure oplus_customize_screen_refresh_rate 2>/dev/null)"
+                } > "$tmp"
+                atomic_move "$tmp" "$bk" 0600
+            elif ! grep -q '^secure:oplus_customize_screen_refresh_rate=' "$bk" 2>/dev/null; then
+                tmp="$bk.tmp.$$"
+                {
+                    while IFS='=' read -r k v; do
+                        case "$k" in
+                            min_refresh_rate|peak_refresh_rate) printf 'system:%s=%s\n' "$k" "$v" ;;
+                            *) [ -n "$k" ] && printf '%s=%s\n' "$k" "$v" ;;
+                        esac
+                    done < "$bk"
+                    printf 'secure:oplus_customize_screen_refresh_rate=%s\n' "$(settings get secure oplus_customize_screen_refresh_rate 2>/dev/null)"
                 } > "$tmp"
                 atomic_move "$tmp" "$bk" 0600
             fi
             if [ "$REFRESH_MODE" = "max" ]; then
                 max_hz=$(dumpsys display 2>/dev/null | sed -n 's/.*supportedRefreshRates \[\([0-9.]*\).*/\1/p' | head -n1)
                 case "$max_hz" in ''|*[!0-9.]*) max_hz="120.0" ;; esac
+                max_int=${max_hz%%.*}
+                if [ "${max_int:-120}" -ge 140 ] 2>/dev/null; then
+                    oplus_id=4
+                elif [ "${max_int:-120}" -ge 115 ] 2>/dev/null; then
+                    oplus_id=3
+                elif [ "${max_int:-120}" -ge 85 ] 2>/dev/null; then
+                    oplus_id=1
+                else
+                    oplus_id=2
+                fi
+                settings put secure oplus_customize_screen_refresh_rate "$oplus_id" >/dev/null 2>&1 || true
                 settings put system peak_refresh_rate "$max_hz" >/dev/null 2>&1 || true
                 settings put system min_refresh_rate "$max_hz" >/dev/null 2>&1 || true
             else
+                settings put secure oplus_customize_screen_refresh_rate 2 >/dev/null 2>&1 || true
                 settings put system min_refresh_rate 0 >/dev/null 2>&1 || true
                 settings put system peak_refresh_rate 60.0 >/dev/null 2>&1 || true
             fi ;;
@@ -709,6 +741,7 @@ cmd_status() {
     dns_live=$(settings get global private_dns_mode 2>/dev/null)
     dns_host=$(settings get global private_dns_specifier 2>/dev/null)
     peak_hz=$(settings get system peak_refresh_rate 2>/dev/null)
+    oplus_rr=$(settings get secure oplus_customize_screen_refresh_rate 2>/dev/null)
     afp_raw=$(timeout 6 content query --uri "$URI" --user 0 --projection featurename:parameters --where "featurename IN ('os.personalization.theme.inspiration_aod.disable','com.android.systemui.kg_light_os_level')" 2>/dev/null || echo "")
     if [ -z "$afp_raw" ]; then
         aod_insp_dis="BUSY"
@@ -753,8 +786,8 @@ cmd_status() {
         "$ANIM_LEVEL" "$FINGERPRINT_WAVE" "$CHARGE_RIPPLE" "$AOD_SMOOTH" "$RED_ONE_CLOCK" "$UI_BLUR" "$FAST_DOZE" "$GMS_TELEMETRY" "$OEM_TELEMETRY" "$TRACE_SILENCER" "$DNS_MODE" "$REFRESH_MODE"
     printf '"whitelist":%s,' "$wl_json"
     printf '"bat_health":%s,' "$bat_health"
-    printf '"live":{"version":"%s","model":"%s","sdk":"%s","battery":"%s","anim_level":"%s","classic_anim":"%s","charge_ripple":"%s","brand":"%s","orig_brand":"%s","red_one_sys":"%s","gauss":"%s","aod_workshop":"%s","aod_insp_dis":"%s","kg_light_os":"%s","dns_mode":"%s","dns_host":"%s","peak_hz":"%s","zygisk_state":%s,"old_red_clock_installed":%s}' \
-        "${ver:-v3.0.1}" "$model" "$sdk" "$bat" "$anim_live" "$classic_live" "$ripple_prop" "$brand_live" "$orig_b" "$red_one_sys" "$gauss_live" "$aod_ws" "$aod_insp_dis" "$kg_los" "${dns_live:-?}" "${dns_host:-null}" "${peak_hz:-?}" "$zygisk_map" "$red_merged_old"
+    printf '"live":{"version":"%s","model":"%s","sdk":"%s","battery":"%s","anim_level":"%s","classic_anim":"%s","charge_ripple":"%s","brand":"%s","orig_brand":"%s","red_one_sys":"%s","gauss":"%s","aod_workshop":"%s","aod_insp_dis":"%s","kg_light_os":"%s","dns_mode":"%s","dns_host":"%s","peak_hz":"%s","oplus_rr":"%s","zygisk_state":%s,"old_red_clock_installed":%s}' \
+        "${ver:-v3.0.1}" "$model" "$sdk" "$bat" "$anim_live" "$classic_live" "$ripple_prop" "$brand_live" "$orig_b" "$red_one_sys" "$gauss_live" "$aod_ws" "$aod_insp_dis" "$kg_los" "${dns_live:-?}" "${dns_host:-null}" "${peak_hz:-?}" "${oplus_rr:-?}" "$zygisk_map" "$red_merged_old"
     printf '}\n'
 }
 
@@ -897,7 +930,15 @@ case "${1:-status}" in
         eval "$key=\$val"
         save_conf
         gen_sysprop
-        echo "OK" ;;
+        case "$key" in
+            REFRESH_MODE) apply_refresh; echo "APPLIED_LIVE" ;;
+            DNS_MODE) apply_dns; echo "APPLIED_LIVE" ;;
+            FAST_DOZE) apply_fast_doze; echo "APPLIED_LIVE" ;;
+            GMS_TELEMETRY) apply_gms_telemetry; echo "APPLIED_LIVE" ;;
+            OEM_TELEMETRY) apply_oem_telemetry; echo "APPLIED_LIVE" ;;
+            TRACE_SILENCER) apply_trace_silencer; echo "APPLIED_LIVE" ;;
+            *) echo "SAVED_NEED_UI" ;;
+        esac ;;
     apply)
         apply_all "$@"
         echo "APPLIED" ;;
