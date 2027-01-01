@@ -734,6 +734,34 @@
     }
     .dock-inner { max-width: 640px; margin: 0 auto; }
 
+    .pending-bar {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+      padding: 6px 9px;
+      border: 1px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--bg-raised));
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-strong);
+      line-height: 1.35;
+    }
+    .pending-bar.show { display: flex; }
+    .pending-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .btn-primary.is-pending {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
     .btn-primary {
       width: 100%;
       appearance: none;
@@ -1101,6 +1129,10 @@
 
   <footer class="dock">
     <div class="dock-inner">
+      <div class="pending-bar" id="pending-bar">
+        <span class="pending-dot"></span>
+        <span id="pending-text">Pending changes — tap Apply &amp; Reload SystemUI</span>
+      </div>
       <button class="btn-primary" id="apply-reload-btn" type="button">Apply &amp; Reload SystemUI</button>
     </div>
   </footer>
@@ -1151,7 +1183,7 @@
         whitelist: [],
         bat_health: { soh: '100', cycles: '176', fcc: '6735', max: '7000', rm: '5286' },
         live: {
-          version: 'v3.0.2',
+          version: 'v3.0.3',
           model: 'CPH2729',
           sdk: '37',
           battery: '87',
@@ -1163,6 +1195,7 @@
           red_one_sys: '1',
           gauss: '3',
           aod_workshop: '0',
+          aod_applied: '1',
           aod_insp_dis: 'ABSENT',
           kg_light_os: 'int:0',
           dns_mode: 'opportunistic',
@@ -1174,12 +1207,28 @@
         }
       };
 
+      const LIVE_KEYS = new Set(['REFRESH_MODE', 'DNS_MODE', 'FAST_DOZE', 'GMS_TELEMETRY', 'OEM_TELEMETRY', 'TRACE_SILENCER']);
+
       function mockExec(cmd) {
         if (cmd.endsWith('status')) return { errno: 0, stdout: JSON.stringify(mockState), stderr: '' };
         if (cmd.endsWith('wakelocks')) return { errno: 0, stdout: JSON.stringify([{ uid: 'u0a125', pkg: 'com.google.android.gms', tag: 'NlpWakeLock', dur: '15s' }]), stderr: '' };
-        if (cmd.endsWith('check_update')) return { errno: 0, stdout: JSON.stringify({ ok: 1, current_version: 'v3.0.2', current_code: 302, remote_version: 'v3.0.2', remote_code: 302, has_update: 0 }), stderr: '' };
+        if (cmd.endsWith('check_update')) return { errno: 0, stdout: JSON.stringify({ ok: 1, current_version: 'v3.0.3', current_code: 303, remote_version: 'v3.0.3', remote_code: 303, has_update: 0 }), stderr: '' };
         const m = cmd.match(/\bset\s+(\S+)\s+(\S+)/);
-        if (m) mockState.config[m[1]] = m[2];
+        if (m) {
+          mockState.config[m[1]] = m[2];
+          return { errno: 0, stdout: LIVE_KEYS.has(m[1]) ? 'APPLIED_LIVE' : 'SAVED_NEED_UI', stderr: '' };
+        }
+        if (cmd.includes('apply')) {
+          Object.assign(mockState.live, {
+            anim_level: mockState.config.ANIM_LEVEL,
+            classic_anim: mockState.config.FINGERPRINT_WAVE === '1' ? '1' : '-1',
+            charge_ripple: mockState.config.CHARGE_RIPPLE,
+            aod_applied: mockState.config.AOD_SMOOTH,
+            red_one_sys: mockState.config.RED_ONE_CLOCK,
+            gauss: mockState.config.UI_BLUR === 'glass' ? '1' : '3'
+          });
+          return { errno: 0, stdout: 'APPLIED', stderr: '' };
+        }
         if (cmd.includes('wl_apps')) return { errno: 0, stdout: 'com.whatsapp\norg.mozilla.firefox', stderr: '' };
         const wa = cmd.match(/\bwl_add\s+(\S+)/);
         if (wa && !mockState.whitelist.includes(wa[1])) mockState.whitelist.push(wa[1]);
@@ -1189,6 +1238,38 @@
       }
 
       let installedApps = null;
+      let lastStatus = { config: {}, live: {} };
+
+      function computePending(cfg, live) {
+        if (!cfg || !live || !live.model) return [];
+        const checks = [
+          ['Anim Level', String(cfg.ANIM_LEVEL) !== String(live.anim_level || '')],
+          ['FP Wave', (cfg.FINGERPRINT_WAVE === '1') !== (live.classic_anim === '1')],
+          ['Charging Ripple', String(cfg.CHARGE_RIPPLE) !== String(live.charge_ripple || '')],
+          ['Smooth AOD', live.aod_applied !== undefined && String(cfg.AOD_SMOOTH) !== String(live.aod_applied)],
+          ['Red 1 Clock', (cfg.RED_ONE_CLOCK === '1') !== (live.red_one_sys === '1')],
+          ['Blurs', (cfg.UI_BLUR === 'glass' ? '1' : '3') !== String(live.gauss || '')]
+        ];
+        return checks.filter(([, dirty]) => dirty).map(([name]) => name);
+      }
+
+      function renderPending(cfg, live) {
+        const list = computePending(cfg, live);
+        const bar = document.getElementById('pending-bar');
+        const txt = document.getElementById('pending-text');
+        const btn = document.getElementById('apply-reload-btn');
+        if (list.length > 0) {
+          txt.textContent = `Pending: ${list.join(', ')} — tap Apply & Reload SystemUI`;
+          bar.classList.add('show');
+          btn.classList.add('is-pending');
+          if (!btn.disabled) btn.textContent = `Apply & Reload SystemUI (${list.length} pending)`;
+        } else {
+          bar.classList.remove('show');
+          btn.classList.remove('is-pending');
+          if (!btn.disabled) btn.textContent = 'Apply & Reload SystemUI';
+        }
+        return list;
+      }
 
       function toast(msg) {
         const el = document.getElementById('toast');
@@ -1305,7 +1386,9 @@
           inp.checked = cfg[inp.dataset.key] === '1';
         });
 
+        lastStatus = data;
         renderWhitelist(wl);
+        renderPending(cfg, live);
         document.getElementById('diag-body').textContent = JSON.stringify(data, null, 2);
       }
 
@@ -1319,13 +1402,17 @@
       }
 
       async function updateSetting(key, val) {
+        if (lastStatus && lastStatus.config) {
+          lastStatus.config[key] = val;
+          renderPending(lastStatus.config, lastStatus.live);
+        }
         const res = await ksuExec(`${CTRL} set ${key} ${val}`);
         const out = (res.stdout || '').trim();
         if (out === 'APPLIED_LIVE') {
           await refresh();
-          return true;
+          return { liveApplied: true, pendingCount: computePending(lastStatus.config, lastStatus.live).length };
         }
-        return false;
+        return { liveApplied: false, pendingCount: computePending(lastStatus.config, lastStatus.live).length };
       }
 
       function bindSeg(containerSel, btnSel, key, labelFn) {
@@ -1333,8 +1420,10 @@
           btn.addEventListener('click', async () => {
             document.querySelectorAll(`${containerSel} ${btnSel}`).forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            const live = await updateSetting(key, btn.dataset.val);
-            toast(live ? `${labelFn(btn.dataset.val)} · applied live` : `${labelFn(btn.dataset.val)} · tap Apply & Reload SystemUI`);
+            const st = await updateSetting(key, btn.dataset.val);
+            if (st.liveApplied) toast(`${labelFn(btn.dataset.val)} · applied live`);
+            else if (st.pendingCount > 0) toast(`${labelFn(btn.dataset.val)} · tap Apply & Reload SystemUI`);
+            else toast(`${labelFn(btn.dataset.val)} · active`);
           });
         });
       }
@@ -1346,8 +1435,10 @@
 
       document.querySelectorAll('input[type="checkbox"][data-key]').forEach(inp => {
         inp.addEventListener('change', async () => {
-          const live = await updateSetting(inp.dataset.key, inp.checked ? '1' : '0');
-          toast(live ? 'Applied live' : 'Saved — tap Apply & Reload SystemUI');
+          const st = await updateSetting(inp.dataset.key, inp.checked ? '1' : '0');
+          if (st.liveApplied) toast('Applied live');
+          else if (st.pendingCount > 0) toast('Pending — tap Apply & Reload SystemUI');
+          else toast('Matches active state');
         });
       });
 
@@ -1407,10 +1498,14 @@
 
       document.getElementById('apply-reload-btn').addEventListener('click', async () => {
         const btn = document.getElementById('apply-reload-btn');
+        if (btn.disabled) return;
         btn.disabled = true;
+        btn.innerHTML = '<span class="mini-spin"></span>Applying &amp; Reloading SystemUI...';
+        await new Promise(r => setTimeout(r, 35));
         toast('Applying & reloading SystemUI...');
         try {
           await ksuExec(`${CTRL} apply`);
+          await refresh();
           await ksuExec(`${CTRL} restart_ui`);
           setTimeout(refresh, 1600);
           toast('Applied + SystemUI reloaded');
@@ -1418,6 +1513,7 @@
           toast('Error: ' + e.message);
         } finally {
           btn.disabled = false;
+          renderPending(lastStatus.config, lastStatus.live);
         }
       });
 

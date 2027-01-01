@@ -1,5 +1,8 @@
 # Requaza's Box of Wonders — Changelog
 
+## v3.0.3
+- **Persistent Pending Changes Dock:** Shows an accented pending-changes bar (`Pending: ...`) and pending count right on `Apply & Reload SystemUI` whenever SystemUI/motion toggles differ from active props/runtime state, persisting even across WebUI reloads until applied.
+
 ## v3.0.2
 - **Standalone Battery Card:** Moved battery metrics into a dedicated **Battery** box (`HEALTH`, `CYCLES`, and `EST CAP / MAX` mAh).
 - **Live-Apply System Toggles & ColorOS Refresh Sync:** Tapping `Refresh Rate`, `Private DNS`, `Fast Doze`, `GMS Trim`, `OEM Trim`, or `Trace Silencer` now applies live immediately; `Refresh Rate` syncs ColorOS's `oplus_customize_screen_refresh_rate` setting (`0` Auto / `2` 60Hz / `3` 120Hz) alongside AOSP `DisplayManager`.
