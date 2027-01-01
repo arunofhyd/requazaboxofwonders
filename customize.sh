@@ -12,7 +12,7 @@ MOD_SDK=$(getprop ro.build.version.sdk 2>/dev/null)
 
 ui_print ""
 ui_print "┌──────────────────────────────────────────────┐"
-ui_print "│   Requaza's Box of Wonders          v3.0.1   │"
+ui_print "│   Requaza's Box of Wonders          v3.0.2   │"
 ui_print "│   Author · Requaza   Telegram · @Requaza     │"
 ui_print "└──────────────────────────────────────────────┘"
 ui_print "  Device    : ${MOD_MODEL:-Unknown} (SDK ${MOD_SDK:-?})"

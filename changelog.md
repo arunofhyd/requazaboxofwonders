@@ -1,5 +1,10 @@
 # Requaza's Box of Wonders — Changelog
 
+## v3.0.2
+- **Standalone Battery Card:** Moved battery metrics into a dedicated **Battery** box (`HEALTH`, `CYCLES`, and `EST CAP / MAX` mAh).
+- **Live-Apply System Toggles & ColorOS Refresh Sync:** Tapping `Refresh Rate`, `Private DNS`, `Fast Doze`, `GMS Trim`, `OEM Trim`, or `Trace Silencer` now applies live immediately; `Refresh Rate` syncs ColorOS's `oplus_customize_screen_refresh_rate` setting (`0` Auto / `2` 60Hz / `3` 120Hz) alongside AOSP `DisplayManager`.
+- **WebUI Spinners & Action Summary:** Added pure-CSS loading spinners to `Wakelock Radar`, `Check Updates`, `Export`, and `Import`; upgraded `action.sh` to print a readable 6-line live system audit.
+
 ## v3.0.1
 - **Security Hardening:** Strict package & config key validation (`validate_pkg`, `validate_setting`), symlink guards (`safe_rm_link`), and atomic file writes across `control.sh`.
 - **KernelSU Action (`action.sh`):** Tapping the module Run button applies the active profile and prints live status.

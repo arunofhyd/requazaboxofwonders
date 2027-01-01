@@ -1151,7 +1151,7 @@
         whitelist: [],
         bat_health: { soh: '100', cycles: '176', fcc: '6735', max: '7000', rm: '5286' },
         live: {
-          version: 'v3.0.1',
+          version: 'v3.0.2',
           model: 'CPH2729',
           sdk: '37',
           battery: '87',
@@ -1177,7 +1177,7 @@
       function mockExec(cmd) {
         if (cmd.endsWith('status')) return { errno: 0, stdout: JSON.stringify(mockState), stderr: '' };
         if (cmd.endsWith('wakelocks')) return { errno: 0, stdout: JSON.stringify([{ uid: 'u0a125', pkg: 'com.google.android.gms', tag: 'NlpWakeLock', dur: '15s' }]), stderr: '' };
-        if (cmd.endsWith('check_update')) return { errno: 0, stdout: JSON.stringify({ ok: 1, current_version: 'v3.0.1', current_code: 301, remote_version: 'v3.0.1', remote_code: 301, has_update: 0 }), stderr: '' };
+        if (cmd.endsWith('check_update')) return { errno: 0, stdout: JSON.stringify({ ok: 1, current_version: 'v3.0.2', current_code: 302, remote_version: 'v3.0.2', remote_code: 302, has_update: 0 }), stderr: '' };
         const m = cmd.match(/\bset\s+(\S+)\s+(\S+)/);
         if (m) mockState.config[m[1]] = m[2];
         if (cmd.includes('wl_apps')) return { errno: 0, stdout: 'com.whatsapp\norg.mozilla.firefox', stderr: '' };
