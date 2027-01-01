@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Requaza's Box of Wonders</title>
+  <link rel="stylesheet" type="text/css" href="/internal/insets.css" />
+  <style>
+    :root {
+      --bg: #f2f1ee;
+      --bg-raised: #faf9f7;
+      --bg-sunken: #e9e8e4;
+      --ink: #101014;
+      --ink-strong: #000000;
+      --muted: rgba(16, 16, 20, 0.62);
+      --faint: rgba(16, 16, 20, 0.42);
+      --line: rgba(16, 16, 20, 0.16);
+      --line-strong: rgba(16, 16, 20, 0.40);
+      --accent: #2d81ff;
+      --accent-ink: #1659c4;
+      --invert-bg: #101014;
+      --invert-fg: #f2f1ee;
+      --danger: #b3261e;
+      --scanline: rgba(16, 16, 20, 0.025);
+      --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+      --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #121316;
+      --bg-raised: #101014;
+      --bg-sunken: #060607;
+      --ink: #f2f1ee;
+      --ink-strong: #ffffff;
+      --muted: rgba(242, 241, 238, 0.60);
+      --faint: rgba(242, 241, 238, 0.38);
+      --line: rgba(242, 241, 238, 0.15);
+      --line-strong: rgba(242, 241, 238, 0.40);
+      --accent: #2d81ff;
+      --accent-ink: #74aaff;
+      --invert-bg: #ffffff;
+      --invert-fg: #0b0b0c;
+      --danger: #ff6259;
+      --scanline: rgba(255, 255, 255, 0.024);
+      color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #121316;
+        --bg-raised: #101014;
+        --bg-sunken: #060607;
+        --ink: #f2f1ee;
+        --ink-strong: #ffffff;
+        --muted: rgba(242, 241, 238, 0.60);
+        --faint: rgba(242, 241, 238, 0.38);
+        --line: rgba(242, 241, 238, 0.15);
+        --line-strong: rgba(242, 241, 238, 0.40);
+        --accent: #2d81ff;
+        --accent-ink: #74aaff;
+        --invert-bg: #ffffff;
+        --invert-fg: #0b0b0c;
+        --danger: #ff6259;
+        --scanline: rgba(255, 255, 255, 0.024);
+        color-scheme: dark;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        var(--scanline) 3px,
+        var(--scanline) 4px
+      );
+      padding-top: var(--window-inset-top, 0px);
+      padding-bottom: calc(82px + var(--window-inset-bottom, 0px));
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+
+    .frame {
+      position: relative;
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+    }
+
+    .tick {
+      pointer-events: none;
+      width: 11px;
+      height: 11px;
+      position: absolute;
+      z-index: 3;
+    }
+    .tick::before, .tick::after {
+      content: "";
+      background: var(--line-strong);
+      position: absolute;
+    }
+    .tick::before { width: 1px; top: 0; bottom: 0; left: 5px; }
+    .tick::after { height: 1px; top: 5px; left: 0; right: 0; }
+    .tick-tl { top: -6px; left: -6px; }
+    .tick-tr { top: -6px; right: -6px; }
+    .tick-bl { bottom: -6px; left: -6px; }
+    .tick-br { bottom: -6px; right: -6px; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      height: 44px;
+    }
+
+    .brand-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 13px;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 16px;
+      height: 16px;
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .top-actions { display: flex; align-items: stretch; flex-shrink: 0; }
+
+    .pill-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 11px;
+      border-left: 1px solid var(--line);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .dot.warn { background: var(--danger); }
+
+    .theme-btn {
+      appearance: none;
+      border: none;
+      border-left: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      padding: 0 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+    }
+    .theme-btn:active {
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+    }
+
+    .wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Compact Architectural Hero */
+    .hero { padding: 15px 15px 13px; }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge-inv {
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+      padding: 2px 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .hero-title {
+      margin: 0 0 12px;
+      font-size: 24px;
+      font-weight: 620;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: var(--ink-strong);
+    }
+
+    .hero-title em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      margin: 0 -15px -13px;
+    }
+
+    .tel-cell {
+      padding: 8px 10px;
+      border-right: 1px solid var(--line);
+    }
+    .tel-cell:last-child { border-right: none; }
+    .tel-k {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--faint);
+      margin-bottom: 2px;
+    }
+    .tel-v {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notice {
+      border: 1px solid var(--line-strong);
+      background: var(--bg-sunken);
+      padding: 9px 11px;
+      font-size: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+    .notice-tag {
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      padding: 0 2px;
+    }
+    .sec-title { color: var(--muted); }
+    .sec-idx {
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    /* Segmented Selectors */
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+    }
+    .seg-grid.two { grid-template-columns: repeat(2, 1fr); }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      padding: 11px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active {
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+    }
+    .seg-btn .seg-num {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.65;
+    }
+    .seg-btn .seg-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .seg-btn .seg-hint { font-size: 11px; opacity: 0.72; }
+
+    /* Rows */
+    .rows {
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    .row:last-child { border-bottom: none; }
+
+    .row-main { flex: 1; min-width: 0; }
+    .row-title-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .row-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-strong);
+      letter-spacing: -0.01em;
+    }
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border: 1px solid var(--line-strong);
+      color: var(--muted);
+    }
+    .tag.blue {
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .row-desc {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-sunken);
+      border: 1px solid var(--line-strong);
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: var(--muted);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.18s ease;
+    }
+    .switch input:checked + .slider {
+      background: var(--invert-bg);
+      border-color: var(--invert-bg);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+      background: var(--invert-fg);
+    }
+
+    /* Whitelist Box */
+    .wl-box {
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+    }
+    .wl-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .wl-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-sunken);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-strong);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 9px;
+      outline: none;
+    }
+    .wl-input:focus { border-color: var(--accent); }
+    .btn-mini {
+      appearance: none;
+      border: 1px solid var(--invert-bg);
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-mini.outline {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .wl-list {
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 40px;
+      align-items: center;
+    }
+    .wl-empty {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--faint);
+    }
+    .wl-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-sunken);
+      padding: 3px 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-strong);
+    }
+    .wl-chip button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .wl-picker {
+      display: none;
+      border-top: 1px solid var(--line);
+      background: var(--bg-sunken);
+      padding: 10px 12px;
+    }
+    .wl-picker.open { display: block; }
+    .wl-apps-grid {
+      margin-top: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+    }
+    .wl-app-item {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+    }
+    .wl-app-item:last-child { border-bottom: none; }
+    .wl-app-item:active { background: var(--invert-bg); color: var(--invert-fg); }
+
+    /* Diagnostics & Restore */
+    .diag-toggle {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+      color: var(--muted);
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .diag-body {
+      display: none;
+      border: 1px solid var(--line);
+      border-top: none;
+      background: var(--bg-sunken);
+      padding: 10px 13px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: var(--ink);
+    }
+    .diag-body.open { display: block; }
+
+    .danger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+    }
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--danger);
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-ghost:active {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    /* Single Primary Action Dock */
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line-strong);
+      padding: 10px 14px calc(10px + var(--window-inset-bottom, 0px));
+    }
+    .dock-inner { max-width: 640px; margin: 0 auto; }
+
+    .btn-primary {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--invert-bg);
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.5; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(70px + var(--window-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(10px);
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 40;
+      white-space: nowrap;
+      border: 1px solid var(--line-strong);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 390px) {
+      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+      .tel-cell:nth-child(2) { border-right: none; }
+      .tel-cell:nth-child(1), .tel-cell:nth-child(2) { border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand-cell">
+      <span class="brand-mark">R</span>
+      <span class="hud-label">Requaza // Box</span>
+    </div>
+    <div class="top-actions">
+      <div class="pill-status">
+        <span class="dot" id="zygisk-dot"></span>
+        <span class="hud-label" id="zygisk-pill">CHECKING</span>
+      </div>
+      <button class="theme-btn" id="theme-toggle" type="button">THEME</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="frame hero">
+      <span class="tick tick-tl"></span>
+      <span class="tick tick-tr"></span>
+      <span class="tick tick-bl"></span>
+      <span class="tick tick-br"></span>
+
+      <div class="hero-top">
+        <span class="badge-inv" id="device-badge">DEVICE // SDK 37</span>
+        <span class="hud-label" style="color:var(--muted)">TG @REQUAZA</span>
+      </div>
+
+      <h1 class="hero-title">Requaza's Box of <em>Wonders</em></h1>
+
+      <div class="telemetry-grid">
+        <div class="tel-cell">
+          <div class="tel-k">Anim Lvl</div>
+          <div class="tel-v" id="tel-anim">--</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-k">Ripple Hook</div>
+          <div class="tel-v" id="tel-hook">--</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-k">Brand / 1+</div>
+          <div class="tel-v" id="tel-brand">--</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-k">Doze / Exempt</div>
+          <div class="tel-v" id="tel-doze">--</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="notice" id="old-red-notice" style="display:none">
+      <span class="notice-tag">MERGED</span>
+      <div>OnePlus Red 1 Clock is now built in. You can delete standalone <strong>oneplus_red_one_clock</strong> in KernelSU.</div>
+    </div>
+
+    <!-- 01 Motion Level -->
+    <section>
+      <div class="sec-head">
+        <span class="hud-label sec-title">01 · Animation Level</span>
+        <span class="sec-idx">GLOBAL BASE</span>
+      </div>
+      <div class="seg-grid" id="anim-seg">
+        <button class="seg-btn" data-val="1" type="button">
+          <span class="seg-num">LVL 01</span>
+          <span class="seg-name">Flagship</span>
+          <span class="seg-hint">Full effects</span>
+        </button>
+        <button class="seg-btn" data-val="2" type="button">
+          <span class="seg-num">LVL 02</span>
+          <span class="seg-name">Balanced</span>
+          <span class="seg-hint">Medium motion</span>
+        </button>
+        <button class="seg-btn" data-val="3" type="button">
+          <span class="seg-num">LVL 03</span>
+          <span class="seg-name">Battery ★</span>
+          <span class="seg-hint">Lightest stock</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 02 Visual & Unlock Modules -->
+    <section>
+      <div class="sec-head">
+        <span class="hud-label sec-title">02 · Visuals &amp; Unlocks</span>
+        <span class="sec-idx">SYSTEMUI</span>
+      </div>
+      <div class="rows">
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">Wavy Fingerprint</span>
+              <span class="tag blue">COZ VFX</span>
+            </div>
+            <div class="row-desc">Liquidy wavy fingerprint animation on any level.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="FINGERPRINT_WAVE" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">Charging Water Ripple</span>
+              <span class="tag blue">ZYGISK</span>
+            </div>
+            <div class="row-desc">Restores plug-in charging ripple on Level 3.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="CHARGE_RIPPLE" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">Smooth AOD &amp; Unlock</span>
+              <span class="tag">AOD / DEPTH</span>
+            </div>
+            <div class="row-desc">Unlocks seamless AOD flags &amp; wallpaper zoom blur.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="AOD_SMOOTH" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">OnePlus Red "1" Clock</span>
+              <span class="tag">CLOCK</span>
+            </div>
+            <div class="row-desc">Spoofs OnePlus brand for red "1" lockscreen digits.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="RED_ONE_CLOCK" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <div class="seg-grid two" id="blur-seg">
+          <button class="seg-btn" data-val="battery" type="button">
+            <span class="seg-num">BLUR · ECO</span>
+            <span class="seg-name">Battery Blurs</span>
+            <span class="seg-hint">Low GPU load</span>
+          </button>
+          <button class="seg-btn" data-val="glass" type="button">
+            <span class="seg-num">BLUR · MAX</span>
+            <span class="seg-name">Glass Blurs</span>
+            <span class="seg-hint">Full live blurs</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Battery Suite -->
+    <section>
+      <div class="sec-head">
+        <span class="hud-label sec-title">03 · Battery Suite</span>
+        <span class="sec-idx">SAFE TWEAKS</span>
+      </div>
+      <div class="rows">
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">Fast Deep Doze</span>
+              <span class="tag">IDLE 60S</span>
+            </div>
+            <div class="row-desc">Faster deep sleep &amp; freezer; honors your exempt list.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="FAST_DOZE" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">GMS Telemetry Trim</span>
+              <span class="tag">NO BREAKAGE</span>
+            </div>
+            <div class="row-desc">Stops Play Services ads/metrics; keeps Push &amp; Pay.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="GMS_TELEMETRY" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title-line">
+              <span class="row-title">Trace &amp; Log Silencer</span>
+              <span class="tag">LOW I/O</span>
+            </div>
+            <div class="row-desc">Stops kernel ftrace, ramdumps &amp; debug tracers.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-key="TRACE_SILENCER" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Custom App Whitelist -->
+    <section>
+      <div class="sec-head">
+        <span class="hud-label sec-title">04 · Doze Exempt Apps</span>
+        <span class="sec-idx">WHITELIST</span>
+      </div>
+      <div class="wl-box">
+        <div class="wl-bar">
+          <input class="wl-input" id="wl-input" type="text" placeholder="com.example.app" autocapitalize="none" autocorrect="off" />
+          <button class="btn-mini" id="wl-add-btn" type="button">Add</button>
+          <button class="btn-mini outline" id="wl-browse-btn" type="button">Browse</button>
+        </div>
+        <div class="wl-list" id="wl-list">
+          <span class="wl-empty">No exempt apps added.</span>
+        </div>
+        <div class="wl-picker" id="wl-picker">
+          <input class="wl-input" id="wl-search" type="text" placeholder="Filter installed apps..." style="width:100%;" autocapitalize="none" autocorrect="off" />
+          <div class="wl-apps-grid" id="wl-apps-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 Diagnostics & Stock Restore -->
+    <section>
+      <button class="diag-toggle" id="diag-btn" type="button">
+        <span class="hud-label">05 · Live Diagnostics</span>
+        <span class="hud-label" id="diag-arrow">+ SHOW</span>
+      </button>
+      <div class="diag-body" id="diag-body">Loading...</div>
+    </section>
+
+    <section class="danger-row">
+      <div>
+        <div class="row-title" style="font-size:13px;">Restore Stock</div>
+        <div class="row-desc" id="restore-hint">Reverts brand spoof, AOD, Doze &amp; telemetry.</div>
+      </div>
+      <button class="btn-ghost" id="restore-btn" type="button">Restore</button>
+    </section>
+  </main>
+
+  <footer class="dock">
+    <div class="dock-inner">
+      <button class="btn-primary" id="apply-reload-btn" type="button">Apply &amp; Reload SystemUI</button>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const MODDIR = '/data/adb/modules/oplus_anim3_fp_wave';
+      const CTRL = `sh ${MODDIR}/control.sh`;
+      let cbId = 0;
+
+      if (window.apatch && !window.ksu) window.ksu = window.apatch;
+      const hasKsu = () => typeof window.ksu !== 'undefined' && typeof window.ksu.exec === 'function';
+
+      function ksuExec(cmd) {
+        if (!hasKsu()) return Promise.resolve(mockExec(cmd));
+        return new Promise((resolve, reject) => {
+          const cb = `req_cb_${Date.now()}_${cbId++}`;
+          window[cb] = (errno, stdout, stderr) => {
+            delete window[cb];
+            resolve({ errno, stdout: stdout || '', stderr: stderr || '' });
+          };
+          try {
+            window.ksu.exec(cmd, '{}', cb);
+          } catch (err) {
+            delete window[cb];
+            reject(err);
+          }
+        });
+      }
+
+      const mockState = {
+        config: {
+          ANIM_LEVEL: '3',
+          FINGERPRINT_WAVE: '1',
+          CHARGE_RIPPLE: '1',
+          AOD_SMOOTH: '1',
+          RED_ONE_CLOCK: '1',
+          UI_BLUR: 'battery',
+          FAST_DOZE: '1',
+          GMS_TELEMETRY: '1',
+          TRACE_SILENCER: '1'
+        },
+        whitelist: [],
+        live: {
+          model: 'CPH2729',
+          sdk: '37',
+          battery: '87',
+          anim_level: '3',
+          classic_anim: '1',
+          charge_ripple: '1',
+          brand: 'oneplus',
+          orig_brand: 'oppo',
+          red_one_sys: '1',
+          gauss: '3',
+          aod_workshop: '0',
+          aod_insp_dis: 'ABSENT',
+          kg_light_os: 'int:0',
+          zygisk_state: 1,
+          old_red_clock_installed: 0
+        }
+      };
+
+      function mockExec(cmd) {
+        if (cmd.endsWith('status')) return { errno: 0, stdout: JSON.stringify(mockState), stderr: '' };
+        const m = cmd.match(/\bset\s+(\S+)\s+(\S+)/);
+        if (m) mockState.config[m[1]] = m[2];
+        if (cmd.includes('wl_apps')) return { errno: 0, stdout: 'com.whatsapp\norg.mozilla.firefox', stderr: '' };
+        const wa = cmd.match(/\bwl_add\s+(\S+)/);
+        if (wa && !mockState.whitelist.includes(wa[1])) mockState.whitelist.push(wa[1]);
+        const wd = cmd.match(/\bwl_del\s+(\S+)/);
+        if (wd) mockState.whitelist = mockState.whitelist.filter(p => p !== wd[1]);
+        return { errno: 0, stdout: 'OK', stderr: '' };
+      }
+
+      let installedApps = null;
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+
+      function renderWhitelist(list) {
+        const box = document.getElementById('wl-list');
+        box.innerHTML = '';
+        if (!list || list.length === 0) {
+          const sp = document.createElement('span');
+          sp.className = 'wl-empty';
+          sp.textContent = 'No exempt apps added.';
+          box.appendChild(sp);
+          return;
+        }
+        list.forEach(pkg => {
+          const chip = document.createElement('span');
+          chip.className = 'wl-chip';
+          const name = document.createElement('span');
+          name.textContent = pkg;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = '×';
+          btn.title = 'Remove';
+          btn.addEventListener('click', async () => {
+            await ksuExec(`${CTRL} wl_del ${pkg}`);
+            toast('Removed ' + pkg);
+            refresh();
+          });
+          chip.appendChild(name);
+          chip.appendChild(btn);
+          box.appendChild(chip);
+        });
+      }
+
+      function render(data) {
+        const cfg = data.config || {};
+        const live = data.live || {};
+        const wl = data.whitelist || [];
+
+        document.getElementById('device-badge').textContent =
+          `${live.model || 'DEVICE'} · SDK ${live.sdk || '?'} · ${live.battery || '?'}%`;
+
+        document.getElementById('tel-anim').textContent =
+          `L${live.anim_level || '?'} · FP:${live.classic_anim === '1' ? 'WAVE' : 'STD'}`;
+
+        const z = Number(live.zygisk_state || 0);
+        const dot = document.getElementById('zygisk-dot');
+        const pill = document.getElementById('zygisk-pill');
+        if (z === 1) {
+          dot.classList.remove('warn');
+          pill.textContent = 'ZYGISK · LIVE';
+          document.getElementById('tel-hook').textContent =
+            live.charge_ripple === '1' ? 'ACTIVE' : 'OFF';
+        } else if (z === 2) {
+          dot.classList.remove('warn');
+          pill.textContent = 'RELOAD UI';
+          document.getElementById('tel-hook').textContent = 'PENDING';
+        } else {
+          dot.classList.add('warn');
+          pill.textContent = 'SOFT RESTART';
+          document.getElementById('tel-hook').textContent = 'STANDBY';
+        }
+
+        document.getElementById('tel-brand').textContent =
+          `${(live.brand || '?').toUpperCase()} / ${live.red_one_sys === '1' ? 'RED 1' : 'OFF'}`;
+
+        document.getElementById('tel-doze').textContent =
+          `${cfg.FAST_DOZE === '1' ? 'FAST' : 'STOCK'} · ${wl.length} EX`;
+
+        document.getElementById('restore-hint').textContent =
+          `Reverts spoofed brand (${(live.brand || '?').toUpperCase()} -> ${(live.orig_brand || 'stock').toUpperCase()}), AOD, Doze & telemetry.`;
+
+        document.getElementById('old-red-notice').style.display =
+          live.old_red_clock_installed === 1 ? 'flex' : 'none';
+
+        document.querySelectorAll('#anim-seg .seg-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.val === String(cfg.ANIM_LEVEL));
+        });
+        document.querySelectorAll('#blur-seg .seg-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.val === String(cfg.UI_BLUR));
+        });
+        document.querySelectorAll('input[type="checkbox"][data-key]').forEach(inp => {
+          inp.checked = cfg[inp.dataset.key] === '1';
+        });
+
+        renderWhitelist(wl);
+        document.getElementById('diag-body').textContent = JSON.stringify(data, null, 2);
+      }
+
+      async function refresh() {
+        try {
+          const res = await ksuExec(`${CTRL} status`);
+          if (res.stdout) render(JSON.parse(res.stdout.trim()));
+        } catch (e) {
+          toast('Status failed: ' + e.message);
+        }
+      }
+
+      async function updateSetting(key, val) {
+        await ksuExec(`${CTRL} set ${key} ${val}`);
+      }
+
+      document.querySelectorAll('#anim-seg .seg-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          document.querySelectorAll('#anim-seg .seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          await updateSetting('ANIM_LEVEL', btn.dataset.val);
+          toast(`Level ${btn.dataset.val} saved`);
+        });
+      });
+
+      document.querySelectorAll('#blur-seg .seg-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          document.querySelectorAll('#blur-seg .seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          await updateSetting('UI_BLUR', btn.dataset.val);
+          toast(`Blur: ${btn.dataset.val} saved`);
+        });
+      });
+
+      document.querySelectorAll('input[type="checkbox"][data-key]').forEach(inp => {
+        inp.addEventListener('change', async () => {
+          await updateSetting(inp.dataset.key, inp.checked ? '1' : '0');
+          toast('Saved');
+        });
+      });
+
+      async function addPackage(raw) {
+        const pkg = (raw || '').trim();
+        if (!/^[A-Za-z0-9_.]+$/.test(pkg) || !pkg.includes('.')) {
+          toast('Enter valid package (e.g. com.app.name)');
+          return;
+        }
+        await ksuExec(`${CTRL} wl_add ${pkg}`);
+        document.getElementById('wl-input').value = '';
+        toast('Exempted ' + pkg);
+        refresh();
+      }
+
+      document.getElementById('wl-add-btn').addEventListener('click', () => {
+        addPackage(document.getElementById('wl-input').value);
+      });
+
+      function renderAppPicker(filter) {
+        const grid = document.getElementById('wl-apps-grid');
+        grid.innerHTML = '';
+        if (!installedApps) {
+          grid.innerHTML = '<div class="wl-app-item">Loading apps...</div>';
+          return;
+        }
+        const q = (filter || '').toLowerCase();
+        const shown = installedApps.filter(p => p.toLowerCase().includes(q)).slice(0, 60);
+        if (shown.length === 0) {
+          grid.innerHTML = '<div class="wl-app-item">No matches</div>';
+          return;
+        }
+        shown.forEach(pkg => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'wl-app-item';
+          item.innerHTML = `<span>${pkg}</span><span>+ ADD</span>`;
+          item.addEventListener('click', () => addPackage(pkg));
+          grid.appendChild(item);
+        });
+      }
+
+      document.getElementById('wl-browse-btn').addEventListener('click', async () => {
+        const panel = document.getElementById('wl-picker');
+        const open = panel.classList.toggle('open');
+        if (open && !installedApps) {
+          renderAppPicker('');
+          const res = await ksuExec(`${CTRL} wl_apps`);
+          installedApps = (res.stdout || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          renderAppPicker(document.getElementById('wl-search').value);
+        }
+      });
+
+      document.getElementById('wl-search').addEventListener('input', e => {
+        renderAppPicker(e.target.value);
+      });
+
+      document.getElementById('apply-reload-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('apply-reload-btn');
+        btn.disabled = true;
+        toast('Applying & reloading SystemUI...');
+        try {
+          await ksuExec(`${CTRL} apply`);
+          await ksuExec(`${CTRL} restart_ui`);
+          setTimeout(refresh, 1600);
+          toast('Applied + SystemUI reloaded');
+        } catch (e) {
+          toast('Error: ' + e.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('restore-btn').addEventListener('click', async () => {
+        if (!confirm('Restore stock brand, AOD, Doze & telemetry defaults?')) return;
+        toast('Restoring stock...');
+        await ksuExec(`${CTRL} restore`);
+        await ksuExec(`${CTRL} restart_ui`);
+        setTimeout(refresh, 1400);
+        toast('Restored stock');
+      });
+
+      document.getElementById('diag-btn').addEventListener('click', () => {
+        const body = document.getElementById('diag-body');
+        const arr = document.getElementById('diag-arrow');
+        const open = body.classList.toggle('open');
+        arr.textContent = open ? '− HIDE' : '+ SHOW';
+      });
+
+      const themeBtn = document.getElementById('theme-toggle');
+      const savedTheme = localStorage.getItem('req_theme');
+      if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+      themeBtn.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('req_theme', next);
+      });
+
+      refresh();
+    })();
+  </script>
+</body>
+</html>
