@@ -1,0 +1,94 @@
+name: Release Module
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version metadata
+        id: meta
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then
+            TAG=$(sed -n 's/^version=//p' module.prop | head -n1 | tr -d '\r\n')
+          fi
+          VCODE=$(sed -n 's/^versionCode=//p' module.prop | head -n1 | tr -d '\r\n')
+          ZIP_NAME="Requaza_Box_of_Wonders_${TAG}.zip"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "vcode=$VCODE" >> "$GITHUB_OUTPUT"
+          echo "zip=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Package flashable module ZIP
+        run: |
+          zip -9 -X "${{ steps.meta.outputs.zip }}" \
+            module.prop \
+            config.conf \
+            system.prop \
+            doze_whitelist.txt \
+            control.sh \
+            customize.sh \
+            post-fs-data.sh \
+            service.sh \
+            uninstall.sh \
+            skip_mount \
+            zygisk/arm64-v8a.so \
+            webroot/index.html
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ZIP="${{ steps.meta.outputs.zip }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" \
+              --title "$TAG — Requaza's Box of Wonders" \
+              --notes-file changelog.md
+          fi
+
+      - name: Sync update.json on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VCODE: ${{ steps.meta.outputs.vcode }}
+          ZIP: ${{ steps.meta.outputs.zip }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
+          node -e '
+            const fs = require("fs");
+            const repo = process.env.REPO;
+            const tag = process.env.TAG;
+            const vcode = Number(process.env.VCODE);
+            const zip = process.env.ZIP;
+            fs.writeFileSync("update.json", JSON.stringify({
+              version: tag,
+              versionCode: vcode,
+              zipUrl: `https://github.com/${repo}/releases/download/${tag}/${zip}`,
+              changelog: `https://raw.githubusercontent.com/${repo}/main/changelog.md`
+            }, null, 2) + "\n");
+          '
+          if ! git diff --quiet update.json; then
+            git add update.json
+            git commit -m "chore: update update.json for ${TAG} [skip ci]"
+            git push origin main
+          fi

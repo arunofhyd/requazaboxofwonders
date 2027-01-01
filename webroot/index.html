@@ -662,7 +662,7 @@
   <header class="topbar">
     <div class="brand-cell">
       <span class="brand-mark">R</span>
-      <span class="hud-label">Requaza // Box</span>
+      <span class="hud-label" id="hdr-brand">Requaza // Box</span>
     </div>
     <div class="top-actions">
       <div class="pill-status">
@@ -956,6 +956,7 @@
         },
         whitelist: [],
         live: {
+          version: 'v3.0.0',
           model: 'CPH2729',
           sdk: '37',
           battery: '87',
@@ -1030,6 +1031,9 @@
         const cfg = data.config || {};
         const live = data.live || {};
         const wl = data.whitelist || [];
+
+        document.getElementById('hdr-brand').textContent =
+          `Requaza // Box${live.version ? ' · ' + live.version : ''}`;
 
         document.getElementById('device-badge').textContent =
           `${live.model || 'DEVICE'} · SDK ${live.sdk || '?'} · ${live.battery || '?'}%`;

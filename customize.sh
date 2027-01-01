@@ -12,7 +12,7 @@ MOD_SDK=$(getprop ro.build.version.sdk 2>/dev/null)
 
 ui_print ""
 ui_print "┌──────────────────────────────────────────────┐"
-ui_print "│   Requaza's Box of Wonders          v2.1.0   │"
+ui_print "│   Requaza's Box of Wonders          v3.0.0   │"
 ui_print "│   Author · Requaza   Telegram · @Requaza     │"
 ui_print "└──────────────────────────────────────────────┘"
 ui_print "  Device    : ${MOD_MODEL:-Unknown} (SDK ${MOD_SDK:-?})"
@@ -46,7 +46,10 @@ if [ ! -f "$MODPATH/backup/orig_brand.txt" ]; then
         ui_print "  [•] Migrated stock brand backup (OnePlus Clock)"
     else
         cur_brand=$(getprop ro.oplus.image.system_ext.brand 2>/dev/null)
-        [ -z "$cur_brand" ] || [ "$cur_brand" = "oneplus" ] && cur_brand="oppo"
+        if [ -z "$cur_brand" ] || [ "$cur_brand" = "oneplus" ]; then
+            hw_brand=$(getprop ro.product.brand 2>/dev/null | tr '[:upper:]' '[:lower:]')
+            cur_brand="${hw_brand:-oppo}"
+        fi
         printf '%s\n' "$cur_brand" > "$MODPATH/backup/orig_brand.txt"
     fi
 fi

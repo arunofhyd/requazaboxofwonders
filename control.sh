@@ -81,7 +81,8 @@ read_orig_brand() {
     fi
     b=$(getprop ro.oplus.image.system_ext.brand 2>/dev/null)
     if [ "$b" = "oneplus" ] || [ -z "$b" ]; then
-        b="oppo"
+        hw=$(getprop ro.product.brand 2>/dev/null | tr '[:upper:]' '[:lower:]')
+        b="${hw:-oppo}"
     fi
     printf '%s\n' "$b" > "$BKDIR/orig_brand.txt"
     printf '%s' "$b"
@@ -595,6 +596,7 @@ cmd_status() {
     fi
 
     orig_b=$(read_orig_brand)
+    ver=$(sed -n 's/^version=//p' "$MODDIR/module.prop" 2>/dev/null | head -n1 | tr -d '\r\n')
     red_merged_old=0
     [ -d /data/adb/modules/oneplus_red_one_clock ] && [ ! -e /data/adb/modules/oneplus_red_one_clock/remove ] && red_merged_old=1
 
@@ -602,8 +604,8 @@ cmd_status() {
     printf '"config":{"ANIM_LEVEL":"%s","FINGERPRINT_WAVE":"%s","CHARGE_RIPPLE":"%s","AOD_SMOOTH":"%s","RED_ONE_CLOCK":"%s","UI_BLUR":"%s","FAST_DOZE":"%s","GMS_TELEMETRY":"%s","TRACE_SILENCER":"%s"},' \
         "$ANIM_LEVEL" "$FINGERPRINT_WAVE" "$CHARGE_RIPPLE" "$AOD_SMOOTH" "$RED_ONE_CLOCK" "$UI_BLUR" "$FAST_DOZE" "$GMS_TELEMETRY" "$TRACE_SILENCER"
     printf '"whitelist":%s,' "$wl_json"
-    printf '"live":{"model":"%s","sdk":"%s","battery":"%s","anim_level":"%s","classic_anim":"%s","charge_ripple":"%s","brand":"%s","orig_brand":"%s","red_one_sys":"%s","gauss":"%s","aod_workshop":"%s","aod_insp_dis":"%s","kg_light_os":"%s","zygisk_state":%s,"old_red_clock_installed":%s}' \
-        "$model" "$sdk" "$bat" "$anim_live" "$classic_live" "$ripple_prop" "$brand_live" "$orig_b" "$red_one_sys" "$gauss_live" "$aod_ws" "$aod_insp_dis" "$kg_los" "$zygisk_map" "$red_merged_old"
+    printf '"live":{"version":"%s","model":"%s","sdk":"%s","battery":"%s","anim_level":"%s","classic_anim":"%s","charge_ripple":"%s","brand":"%s","orig_brand":"%s","red_one_sys":"%s","gauss":"%s","aod_workshop":"%s","aod_insp_dis":"%s","kg_light_os":"%s","zygisk_state":%s,"old_red_clock_installed":%s}' \
+        "${ver:-v3.0.0}" "$model" "$sdk" "$bat" "$anim_live" "$classic_live" "$ripple_prop" "$brand_live" "$orig_b" "$red_one_sys" "$gauss_live" "$aod_ws" "$aod_insp_dis" "$kg_los" "$zygisk_map" "$red_merged_old"
     printf '}\n'
 }
 
