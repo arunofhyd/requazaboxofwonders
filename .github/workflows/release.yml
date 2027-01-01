@@ -38,6 +38,7 @@ jobs:
             config.conf \
             system.prop \
             doze_whitelist.txt \
+            action.sh \
             control.sh \
             customize.sh \
             post-fs-data.sh \

@@ -1,5 +1,15 @@
 # Requaza's Box of Wonders — Changelog
 
+## v3.0.1
+- **Security Hardening:** Strict package & config key validation (`validate_pkg`, `validate_setting`), symlink guards (`safe_rm_link`), and atomic file writes across `control.sh`.
+- **KernelSU Action (`action.sh`):** Tapping the module Run button applies the active profile and prints live status.
+- **In-WebUI OTA Check:** Reads `updateJson` directly to show an update pill when a newer release exists.
+- **Battery Health & Wakelock Radar:** Reads kernel battery health (`SOH %`, cycles, `FCC mAh`) and maps top partial wakelocks to app packages.
+- **OEM Analytics Blocker:** Safely disables non-persistent OPlus/Google analytics loggers (`com.oplus.statistics.rom`, `com.oplus.logkit`, `com.google.android.feedback`) with stock restore.
+- **Private DNS & Refresh Rate Presets:** Switch `Private DNS` (`Stock`, `AdGuard`, `Cloudflare`, `Quad9`, `Off`) and `Refresh Rate` (`Stock`, `Max`, `60Hz Eco`) cleanly.
+- **Backup / Import + Temp-Root Soft Restart:** Export/import `config.conf` + Doze whitelist to `/sdcard/Download/requaza_box_backup.conf`, plus Zygote soft-restart helper.
+- Clarified Charging Water Ripple description works on any animation level.
+
 ## v3.0.0
 - Added KernelSU / Magisk OTA `updateJson` support (`update.json` + `changelog.md`).
 - Added automated GitHub Release workflow for tagged builds (`v*`).

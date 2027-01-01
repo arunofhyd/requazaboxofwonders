@@ -12,7 +12,7 @@ MOD_SDK=$(getprop ro.build.version.sdk 2>/dev/null)
 
 ui_print ""
 ui_print "┌──────────────────────────────────────────────┐"
-ui_print "│   Requaza's Box of Wonders          v3.0.0   │"
+ui_print "│   Requaza's Box of Wonders          v3.0.1   │"
 ui_print "│   Author · Requaza   Telegram · @Requaza     │"
 ui_print "└──────────────────────────────────────────────┘"
 ui_print "  Device    : ${MOD_MODEL:-Unknown} (SDK ${MOD_SDK:-?})"
@@ -59,6 +59,7 @@ if [ ! -f "$MODPATH/backup/stock_red_one.txt" ] && [ -s "$OLD_RED/stock_backup.c
 fi
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
+set_perm "$MODPATH/action.sh" 0 0 0755
 set_perm "$MODPATH/control.sh" 0 0 0755
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/post-fs-data.sh" 0 0 0755
@@ -78,7 +79,8 @@ ui_print "  ├─ [✓] Zygisk Charging Water Ripple"
 ui_print "  ├─ [✓] Smooth AOD & Unlock Transitions"
 ui_print "  ├─ [✓] OnePlus Red 1 Lockscreen Clock"
 ui_print "  ├─ [✓] Battery Suite + Custom App Exempt"
-ui_print "  └─ [✓] WebUI Studio (open in KernelSU)"
+ui_print "  ├─ [✓] Private DNS, Refresh & Kernel Health"
+ui_print "  └─ [✓] WebUI Studio + OTA Updates"
 ui_print ""
 
 if [ -d "$OLD_RED" ] && [ ! -e "$OLD_RED/remove" ]; then
