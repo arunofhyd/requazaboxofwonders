@@ -5,8 +5,8 @@ All-in-one KernelSU & Magisk module for **ColorOS / OxygenOS / Realme UI** devic
 ## Features
 
 - **Animation Level Control (`1 / 2 / 3`)**: Run Flagship (`1`), Balanced (`2`), or Battery (`3`) global animation tier.
-- **Wavy Fingerprint Ripple**: Enables fluid wavy fingerprint animation (`persist.sys.oplus.classic_anim_level=1`) even while running Level 3.
-- **Zygisk Charging Water Ripple**: Native Zygisk v4 hook (`arm64-v8a.so`) that returns `anim_level=1` selectively to `OplusChargeAnimImpl.allowWaterWave()` inside `com.android.systemui`.
+- **Wavy Fingerprint Ripple**: Enables fluid wavy fingerprint animation (`persist.sys.oplus.classic_anim_level=1`) on any animation level.
+- **Zygisk Charging Water Ripple**: Native Zygisk v4 hook (`arm64-v8a.so`) that returns `anim_level=1` selectively to `OplusChargeAnimImpl.allowWaterWave()` inside `com.android.systemui` on any animation level.
 - **Smooth AOD & Unlock Transitions**: Unlocks `com.oplus.aod.canvas`, panoramic AOD, wallpaper blur/matting, and removes software LightOS locks via `AppFeatureProvider` + `com.oplus.app-features.xml` bind mount. *(Note: hardware LTPO panel seamless morph still depends on display panel HAL support — e.g. `oplus_keyguard_workshop_aod_support=0` on devices whose panel driver reports `feature=[0]`.)*
 - **OnePlus Red "1" Lockscreen Clock**: Spoofs `ro.oplus.image.system_ext.brand=oneplus` + `oneplus_red_one_enable=1` while backing up stock brand (`orig_brand.txt`) for clean revert.
 - **Blur Control (`Battery` vs `Glass`)**: Toggle SystemUI/volume/launcher blur between battery-saving off (`gaussblur_level=3`) and flagship translucent glass (`1`).
