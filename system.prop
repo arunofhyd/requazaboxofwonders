@@ -1,0 +1,17 @@
+# Keep main animation tier at Level 3 (stock CPH2729 battery profile)
+persist.sys.oplus.anim_level=3
+persist.sys.oplus.upgrade_anim_level=3
+
+# Enable KeyguardUtils.ANIM_LEVEL=1 so OnScreenFingerprintUiMech loads
+# OplusHyWaterAnimationDrawable (WaterRippleAnimation.coz) for huanying style
+persist.sys.oplus.classic_anim_level=1
+
+# Lock ScrimUtil.DEBUG_LEVEL=3 so SystemUI QS/panel/scrim blurs stay OFF
+debug.systemui.gaussblur_level=3
+
+# Stock CPH2729 anti-blur defaults
+ro.oplus.display.disable.volume_blur=1
+ro.launcher.blur.appLaunch=0
+persist.sys.oplus.systemui.dynamic_blur=false
+persist.sys.drag.blur=0
+persist.sys.oost.launcher_force_blur=0

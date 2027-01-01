@@ -1,0 +1,6 @@
+id=oplus_anim3_fp_wave
+name=OPlus Level 3 Battery + Wavy Fingerprint Anim
+version=1.0.0
+versionCode=1
+author=Antigravity
+description=Keeps persist.sys.oplus.anim_level=3 for stock battery while enabling the wavy fingerprint animation (huanying/WaterRippleAnimation.coz) via classic_anim_level=1 and keeping SystemUI scrim blurs at level 3.
