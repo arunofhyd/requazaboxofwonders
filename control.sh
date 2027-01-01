@@ -672,20 +672,29 @@ restart_ui() {
     am force-stop com.oplus.wallpapers >/dev/null 2>&1 || true
 }
 
+read_mah() {
+    raw=$(cat "$1" 2>/dev/null | tr -d '\r\n')
+    case "$raw" in
+        ''|*[!0-9]*) printf '' ;;
+        *) [ "$raw" -gt 100000 ] && printf '%s' "$((raw / 1000))" || printf '%s' "$raw" ;;
+    esac
+}
+
 read_bat_health() {
     soh=$(cat /sys/class/oplus_chg/battery/battery_soh 2>/dev/null | tr -d '\r\n')
     cyc=$(cat /sys/class/oplus_chg/battery/battery_cc 2>/dev/null | tr -d '\r\n')
     [ -n "$cyc" ] || cyc=$(cat /sys/class/power_supply/battery/cycle_count 2>/dev/null | tr -d '\r\n')
     fcc=$(cat /sys/class/oplus_chg/battery/battery_fcc 2>/dev/null | tr -d '\r\n')
-    if [ -z "$fcc" ]; then
-        raw_cf=$(cat /sys/class/power_supply/battery/charge_full 2>/dev/null | tr -d '\r\n')
-        case "$raw_cf" in
-            ''|*[!0-9]*) fcc="" ;;
-            *) [ "$raw_cf" -gt 100000 ] && fcc=$((raw_cf / 1000)) || fcc="$raw_cf" ;;
-        esac
+    [ -n "$fcc" ] || fcc=$(read_mah /sys/class/power_supply/battery/charge_full)
+    cap_max=$(read_mah /sys/class/power_supply/battery/charge_full_design)
+    [ -n "$cap_max" ] || cap_max=$(read_mah /sys/class/power_supply/battery/charge_full)
+    [ -n "$cap_max" ] || cap_max="$fcc"
+    if [ -z "$soh" ] && [ -n "$fcc" ] && [ -n "$cap_max" ] && [ "$cap_max" -gt 0 ] 2>/dev/null; then
+        soh=$((fcc * 100 / cap_max))
     fi
     rm_mah=$(cat /sys/class/oplus_chg/battery/battery_rm 2>/dev/null | tr -d '\r\n')
-    printf '{"soh":"%s","cycles":"%s","fcc":"%s","rm":"%s"}' "${soh:-?}" "${cyc:-?}" "${fcc:-?}" "${rm_mah:-?}"
+    printf '{"soh":"%s","cycles":"%s","fcc":"%s","max":"%s","rm":"%s"}' \
+        "${soh:-?}" "${cyc:-?}" "${fcc:-?}" "${cap_max:-?}" "${rm_mah:-?}"
 }
 
 cmd_status() {

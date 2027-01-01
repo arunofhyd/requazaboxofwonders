@@ -572,17 +572,18 @@
     }
     .diag-body.open { display: block; }
 
-    .bat-strip {
-      margin-top: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
+    .bat-card {
+      display: grid;
+      grid-template-columns: 0.8fr 0.8fr 1.5fr;
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
     }
+    .bat-cell {
+      padding: 10px 11px;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+    .bat-cell:last-child { border-right: none; }
     .chip-wrap {
       margin-top: 8px;
       border: 1px solid var(--line);
@@ -794,11 +795,6 @@
 
       <h1 class="hero-title">Requaza's Box of <em>Wonders</em></h1>
 
-      <div class="bat-strip" id="bat-strip">
-        <span id="bat-soh">HEALTH --</span>
-        <span id="bat-extra">-- CYC · -- mAh</span>
-      </div>
-
       <div class="telemetry-grid">
         <div class="tel-cell">
           <div class="tel-k">Anim Lvl</div>
@@ -823,6 +819,28 @@
       <span class="notice-tag">MERGED</span>
       <div>OnePlus Red 1 Clock is now built in. You can delete standalone <strong>oneplus_red_one_clock</strong> in KernelSU.</div>
     </div>
+
+    <!-- Battery -->
+    <section>
+      <div class="sec-head">
+        <span class="hud-label sec-title">Battery</span>
+        <span class="sec-idx" id="bat-rem">--%</span>
+      </div>
+      <div class="bat-card">
+        <div class="bat-cell">
+          <div class="tel-k">Health</div>
+          <div class="tel-v" id="bat-soh">--</div>
+        </div>
+        <div class="bat-cell">
+          <div class="tel-k">Cycles</div>
+          <div class="tel-v" id="bat-cycles">--</div>
+        </div>
+        <div class="bat-cell">
+          <div class="tel-k">Est Cap / Max</div>
+          <div class="tel-v" id="bat-cap">-- / --</div>
+        </div>
+      </div>
+    </section>
 
     <!-- 01 Motion Level -->
     <section>
@@ -1118,7 +1136,7 @@
           REFRESH_MODE: 'stock'
         },
         whitelist: [],
-        bat_health: { soh: '100', cycles: '176', fcc: '6735', rm: '5286' },
+        bat_health: { soh: '100', cycles: '176', fcc: '6735', max: '7000', rm: '5286' },
         live: {
           version: 'v3.0.1',
           model: 'CPH2729',
@@ -1208,10 +1226,14 @@
         document.getElementById('device-badge').textContent =
           `${live.model || 'DEVICE'} · SDK ${live.sdk || '?'} · ${live.battery || '?'}%`;
 
+        document.getElementById('bat-rem').textContent =
+          `${live.battery || '?'}%${bh.rm && bh.rm !== '?' ? ' · ' + bh.rm + ' mAh REM' : ''}`;
         document.getElementById('bat-soh').textContent =
-          `HEALTH ${bh.soh || '?'}%`;
-        document.getElementById('bat-extra').textContent =
-          `${bh.cycles || '?'} CYC · ${bh.fcc || '?'} mAh`;
+          `${bh.soh || '?'}%`;
+        document.getElementById('bat-cycles').textContent =
+          `${bh.cycles || '?'}`;
+        document.getElementById('bat-cap').textContent =
+          `${bh.fcc || '?'} / ${bh.max || '?'} mAh`;
         document.getElementById('hz-live').textContent =
           `PEAK ${String(live.peak_hz || '?').replace('.0', '')}HZ`;
         document.getElementById('dns-live').textContent =
