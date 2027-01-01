@@ -920,6 +920,43 @@ cmd_import_conf() {
     echo "IMPORTED"
 }
 
+cmd_summary() {
+    load_conf
+    ver=$(sed -n 's/^version=//p' "$MODDIR/module.prop" 2>/dev/null | head -n1 | tr -d '\r\n')
+    model=$(getprop ro.product.model 2>/dev/null)
+    sdk=$(getprop ro.build.version.sdk 2>/dev/null)
+    bat=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null || echo "?")
+    anim_live=$(getprop persist.sys.oplus.anim_level 2>/dev/null)
+    classic_live=$(getprop persist.sys.oplus.classic_anim_level 2>/dev/null)
+    brand_live=$(getprop ro.oplus.image.system_ext.brand 2>/dev/null)
+    peak_hz=$(settings get system peak_refresh_rate 2>/dev/null)
+    peak_hz=${peak_hz%%.*}
+    dns_live=$(settings get global private_dns_mode 2>/dev/null)
+    wl_cnt=0
+    [ -s "$WLFILE" ] && wl_cnt=$(awk '!/^[[:space:]]*($|#)/{c++}END{print c+0}' "$WLFILE")
+    sysui_pid=$(pidof com.android.systemui 2>/dev/null | awk '{print $1}')
+    z_txt="STANDBY (Soft Restart needed)"
+    if [ -n "$sysui_pid" ] && grep -qE "oplus_anim3_fp_wave|arm64-v8a\.so" "/proc/$sysui_pid/maps" 2>/dev/null; then
+        [ "$CHARGE_RIPPLE" = "1" ] && z_txt="ACTIVE in SystemUI" || z_txt="Loaded (Ripple OFF)"
+    elif grep -q "oplus_anim3_fp_wave" /data/adb/zygisksu/modules_info 2>/dev/null; then
+        z_txt="PENDING (Reload SystemUI)"
+    fi
+    soh=$(cat /sys/class/oplus_chg/battery/battery_soh 2>/dev/null | tr -d '\r\n')
+    cyc=$(cat /sys/class/oplus_chg/battery/battery_cc 2>/dev/null | tr -d '\r\n')
+    [ -n "$cyc" ] || cyc=$(cat /sys/class/power_supply/battery/cycle_count 2>/dev/null | tr -d '\r\n')
+    fcc=$(cat /sys/class/oplus_chg/battery/battery_fcc 2>/dev/null | tr -d '\r\n')
+    [ -n "$fcc" ] || fcc=$(read_mah /sys/class/power_supply/battery/charge_full)
+    cap_max=$(read_mah /sys/class/power_supply/battery/charge_full_design)
+    [ -n "$cap_max" ] || cap_max="$fcc"
+
+    printf '  Version     : %s · %s (SDK %s)\n' "${ver:-v3.0.1}" "${model:-?}" "${sdk:-?}"
+    printf '  Battery     : %s%% · SOH %s%% · %s cycles · %s/%s mAh\n' "${bat:-?}" "${soh:-?}" "${cyc:-?}" "${fcc:-?}" "${cap_max:-?}"
+    printf '  Motion      : Anim L%s · Refresh %s (%sHz) · Blurs %s\n' "${anim_live:-$ANIM_LEVEL}" "$REFRESH_MODE" "${peak_hz:-?}" "$UI_BLUR"
+    printf '  Visuals     : FP Wave %s · Charging Ripple %s\n' "$([ "$classic_live" = "1" ] && echo ON || echo OFF)" "$z_txt"
+    printf '  Lockscreen  : Red 1 Clock %s (brand: %s) · Smooth AOD %s\n' "$([ "$RED_ONE_CLOCK" = "1" ] && echo ON || echo OFF)" "${brand_live:-?}" "$([ "$AOD_SMOOTH" = "1" ] && echo ON || echo OFF)"
+    printf '  Privacy/Net : Doze %s (%s exempt) · GMS %s · OEM %s · DNS %s\n' "$([ "$FAST_DOZE" = "1" ] && echo ON || echo OFF)" "$wl_cnt" "$([ "$GMS_TELEMETRY" = "1" ] && echo ON || echo OFF)" "$([ "$OEM_TELEMETRY" = "1" ] && echo ON || echo OFF)" "${dns_live:-$DNS_MODE}"
+}
+
 case "${1:-status}" in
     status)
         cmd_status ;;
@@ -956,6 +993,8 @@ case "${1:-status}" in
         [ "$AOD_SMOOTH" = "1" ] && bind_xml_aod || true ;;
     wakelocks)
         cmd_wakelocks ;;
+    summary)
+        cmd_summary ;;
     check_update)
         cmd_check_update ;;
     export_conf)

@@ -659,6 +659,19 @@
       text-align: left;
     }
     .tool-btn.warn { color: var(--danger); }
+    .tool-btn:disabled { opacity: 0.7; cursor: wait; }
+    .mini-spin {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: reqSpin 0.65s linear infinite;
+      vertical-align: -1px;
+      margin-right: 6px;
+    }
+    @keyframes reqSpin { to { transform: rotate(360deg); } }
     .radar-box {
       display: none;
       margin-bottom: 8px;
@@ -1447,48 +1460,74 @@
         alert(`New release ${latestOta.remote_version} available!\n\nOpen KernelSU -> Modules -> Requaza's Box of Wonders -> Update.`);
       });
 
-      document.getElementById('ota-check-btn').addEventListener('click', () => checkUpdate(true));
+      const paintWait = () => new Promise(r => setTimeout(r, 35));
+
+      async function withBusy(btn, busyLabel, fn) {
+        if (btn.disabled) return;
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="mini-spin"></span>${busyLabel}`;
+        await paintWait();
+        try {
+          return await fn();
+        } finally {
+          btn.textContent = orig;
+          btn.disabled = false;
+        }
+      }
+
+      document.getElementById('ota-check-btn').addEventListener('click', () => {
+        withBusy(document.getElementById('ota-check-btn'), 'Checking...', () => checkUpdate(true));
+      });
 
       document.getElementById('radar-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('radar-btn');
         const box = document.getElementById('radar-box');
+        if (btn.disabled) return;
         const open = box.classList.toggle('open');
         if (!open) return;
-        box.textContent = 'Scanning partial wakelocks...';
-        try {
-          const res = await ksuExec(`${CTRL} wakelocks`);
-          const list = JSON.parse((res.stdout || '[]').trim() || '[]');
-          box.innerHTML = '';
-          if (!list.length) {
-            box.textContent = 'No partial wakelocks recorded yet.';
-            return;
+        box.innerHTML = '<span class="mini-spin"></span>Scanning partial wakelocks...';
+        await withBusy(btn, 'Scanning...', async () => {
+          try {
+            const res = await ksuExec(`${CTRL} wakelocks`);
+            const list = JSON.parse((res.stdout || '[]').trim() || '[]');
+            box.innerHTML = '';
+            if (!list.length) {
+              box.textContent = 'No partial wakelocks recorded yet.';
+              return;
+            }
+            list.forEach(item => {
+              const row = document.createElement('div');
+              row.className = 'radar-item';
+              const left = document.createElement('span');
+              left.textContent = `${item.pkg} · ${item.tag}`;
+              left.style.wordBreak = 'break-all';
+              const right = document.createElement('span');
+              right.textContent = item.dur;
+              right.style.flexShrink = '0';
+              row.appendChild(left);
+              row.appendChild(right);
+              box.appendChild(row);
+            });
+          } catch (e) {
+            box.textContent = 'Scan failed';
           }
-          list.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'radar-item';
-            const left = document.createElement('span');
-            left.textContent = `${item.pkg} · ${item.tag}`;
-            left.style.wordBreak = 'break-all';
-            const right = document.createElement('span');
-            right.textContent = item.dur;
-            right.style.flexShrink = '0';
-            row.appendChild(left);
-            row.appendChild(right);
-            box.appendChild(row);
-          });
-        } catch (e) {
-          box.textContent = 'Scan failed';
-        }
+        });
       });
 
-      document.getElementById('export-btn').addEventListener('click', async () => {
-        const res = await ksuExec(`${CTRL} export_conf`);
-        toast((res.stdout || '').trim() || 'Exported');
+      document.getElementById('export-btn').addEventListener('click', () => {
+        withBusy(document.getElementById('export-btn'), 'Exporting...', async () => {
+          const res = await ksuExec(`${CTRL} export_conf`);
+          toast((res.stdout || '').trim() || 'Exported');
+        });
       });
 
-      document.getElementById('import-btn').addEventListener('click', async () => {
-        const res = await ksuExec(`${CTRL} import_conf`);
-        toast((res.stdout || '').trim());
-        refresh();
+      document.getElementById('import-btn').addEventListener('click', () => {
+        withBusy(document.getElementById('import-btn'), 'Importing...', async () => {
+          const res = await ksuExec(`${CTRL} import_conf`);
+          toast((res.stdout || '').trim());
+          await refresh();
+        });
       });
 
       document.getElementById('soft-restart-btn').addEventListener('click', async () => {
